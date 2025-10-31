@@ -1,3 +1,4 @@
+
 package ftracker
 
 import (
@@ -47,24 +48,24 @@ func meanSpeed(action int, duration float64) float64 {
 func ShowTrainingInfo(action int, trainingType string, duration, weight, height float64, lengthPool, countPool int) string {
     // ваш код здесь
     switch {
-	case trainingType == "Бег":
-		distance := distance(action)
-		speed := meanSpeed(action, duration) // вызовите здесь необходимую функцию
-		calories := RunningSpentCalories(action, weight, duration) // вызовите здесь необходимую функцию
-		return fmt.Sprintf("Тип тренировки: %s\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f\n", trainingType, duration, distance, speed, calories)
-	case trainingType == "Ходьба":
-		distance := distance(action) // вызовите здесь необходимую функцию
-		speed := meanSpeed(action, duration) // вызовите здесь необходимую функцию
-		calories := WalkingSpentCalories(action, duration, weight, height) // вызовите здесь необходимую функцию
-		return fmt.Sprintf("Тип тренировки: %s\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f\n", trainingType, duration, distance, speed, calories)
-	case trainingType == "Плавание":
-		distance := distance(action) // вызовите здесь необходимую функцию
-		speed := meanSpeed(action, duration)	 // вызовите здесь необходимую функцию
-		calories := SwimmingSpentCalories(lengthPool, countPool, duration, weight) // вызовите здесь необходимую функцию
-		return fmt.Sprintf("Тип тренировки: %s\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f\n", trainingType, duration, distance, speed, calories)
-	default:
-		return "неизвестный тип тренировки"
-	}
+ case trainingType == "Бег":
+  distance := distance(action) // вызовите здесь необходимую функцию
+  speed := meanSpeed(action,duration) // вызовите здесь необходимую функцию
+  calories := RunningSpentCalories(action, weight, duration) // вызовите здесь необходимую функцию
+  return fmt.Sprintf("Тип тренировки: %s\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f\n", trainingType, duration, distance, speed, calories)
+ case trainingType == "Ходьба":
+  distance := distance(action) // вызовите здесь необходимую функцию
+  speed := meanSpeed(action, duration) // вызовите здесь необходимую функцию
+  calories := WalkingSpentCalories(action, duration, weight, height) // вызовите здесь необходимую функцию
+  return fmt.Sprintf("Тип тренировки: %s\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f\n", trainingType, duration, distance, speed, calories)
+ case trainingType == "Плавание":
+  distance := distance(action) // вызовите здесь необходимую функцию
+  speed := swimmingMeanSpeed(lengthPool, countPool, duration) // вызовите здесь необходимую функцию
+  calories := SwimmingSpentCalories(lengthPool, countPool, duration, weight) // вызовите здесь необходимую функцию
+  return fmt.Sprintf("Тип тренировки: %s\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f\n", trainingType, duration, distance, speed, calories)
+ default:
+  return "неизвестный тип тренировки"
+ }
 }
 
 // Константы для расчета калорий, расходуемых при беге.
@@ -81,14 +82,8 @@ const (
 // weight float64 — вес пользователя.
 // duration float64 — длительность тренировки в часах.
 func RunningSpentCalories(action int, weight, duration float64) float64 {
-    // ваш код здесь
-	if duration == 0 {
-		return 0
-	}
-
-	averageSpeed :=  meanSpeed(action, duration)
-    return (18 * averageSpeed * 1.79) * weight / mInKm * duration * minInH
-
+ averageSpeed := meanSpeed(action, duration)
+ return ((runningCaloriesMeanSpeedMultiplier * averageSpeed * runningCaloriesMeanSpeedShift) * weight / mInKm * duration * minInH)
 }
 
 // Константы для расчета калорий, расходуемых при ходьбе.
@@ -96,7 +91,6 @@ const (
     walkingCaloriesWeightMultiplier = 0.035 // множитель массы тела.
     walkingSpeedHeightMultiplier    = 0.029 // множитель роста.
 )
-
 // WalkingSpentCalories возвращает количество потраченных калорий при ходьбе.
 //
 // Параметры:
@@ -106,21 +100,16 @@ const (
 // weight float64 — вес пользователя.
 // height float64 — рост пользователя.
 func WalkingSpentCalories(action int, duration, weight, height float64) float64 {
-    // ваш код здесь
-	if duration == 0 {
-		return 0
-	}
-
-	height = height / cmInM
-	speedMsec :=  meanSpeed(action, duration) * kmhInMsec
-    return (0.035 * weight + ((math.Pow(speedMsec, 2)  / height) * 0.029 * weight) * duration * minInH
-
+	// ваш код здесь
+	meanSpeedInMs := meanSpeed(action, duration) * kmhInMsec
+	heightMeters := height / cmInM
+	return ((walkingCaloriesWeightMultiplier * weight + (math.Pow(meanSpeedInMs,2) / heightMeters) * walkingSpeedHeightMultiplier * weight) * duration * minInH)
 }
 
 // Константы для расчета калорий, расходуемых при плавании.
 const (
-    swimmingCaloriesMeanSpeedShift   = 1.1  // среднее количество сжигаемых колорий при плавании относительно скорости.
-    swimmingCaloriesWeightMultiplier = 2    // множитель веса при плавании.
+	swimmingCaloriesMeanSpeedShift   = 1.1  // среднее количество сжигаемых колорий при плавании относительно скорости.
+	swimmingCaloriesWeightMultiplier = 2    // множитель веса при плавании.
 )
 
 // swimmingMeanSpeed возвращает среднюю скорость при плавании.
@@ -131,10 +120,10 @@ const (
 // countPool int — сколько раз пользователь переплыл бассейн.
 // duration float64 — длительность тренировки в часах.
 func swimmingMeanSpeed(lengthPool, countPool int, duration float64) float64 {
-    if duration == 0 {
-        return 0
-    }
-    return float64(lengthPool) * float64(countPool) / mInKm / duration
+	if duration == 0 {
+		return 0
+	}
+	return float64(lengthPool) * float64(countPool) / mInKm / duration
 }
 
 // SwimmingSpentCalories возвращает количество потраченных калорий при плавании.
@@ -146,11 +135,6 @@ func swimmingMeanSpeed(lengthPool, countPool int, duration float64) float64 {
 // duration float64 — длительность тренировки в часах.
 // weight float64 — вес пользователя.
 func SwimmingSpentCalories(lengthPool, countPool int, duration, weight float64) float64 {
-    // ваш код здесь
-	if duration == 0 {
-		return 0
-	}
-
-	averageSpeed :=  swimmingMeanSpeed(lengthPool, countPool, duration)
-	return (averageSpeed + 1.1) * 2 * weight * duration
+	// ваш код здесь
+	return (swimmingMeanSpeed(lengthPool,countPool, duration) + swimmingCaloriesMeanSpeedShift) * 2 * weight * duration
 }
